@@ -29,7 +29,7 @@ class DukeTpmsActivity : Activity() {
     private var callback: ScanCallback? = null
     private lateinit var rows: LinearLayout
     private lateinit var message: TextView
-    private lateinit var import: Button
+    private lateinit var importReadings: Button
     private val expire = Runnable { stopScan(); message.text = "Đã hết lượt quét. Quét lại để lấy số đo mới."; redraw() }
     private val permissions get() = if (Build.VERSION.SDK_INT >= 31)
         arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
@@ -53,8 +53,8 @@ class DukeTpmsActivity : Activity() {
         page.addView(message)
         rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         page.addView(rows)
-        import = Button(this).apply { text = "Dùng hai số đo"; setOnClickListener { returnReadings() } }
-        page.addView(import)
+        importReadings = Button(this).apply { text = "Dùng hai số đo"; setOnClickListener { returnReadings() } }
+        page.addView(importReadings)
         redraw()
     }
 
@@ -123,7 +123,7 @@ class DukeTpmsActivity : Activity() {
                     }.show() }
             })
         }
-        import.isEnabled = current("front") != null && current("rear") != null
+        importReadings.isEnabled = current("front") != null && current("rear") != null
     }
 
     private fun returnReadings() {
