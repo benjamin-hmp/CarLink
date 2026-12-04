@@ -208,6 +208,7 @@ internal fun SettingsSheetHost(key: String?, ui: SettingsUi, actions: SettingsAc
         EssentialSheet.DAY_NIGHT, EssentialSheet.DRIVING_SIDE, EssentialSheet.SOUND, EssentialSheet.AUDIO_DELAY, EssentialSheet.APPEARANCE,
         EssentialSheet.LAYOUT, EssentialSheet.CARLINK_SIZE, EssentialSheet.RENDERING, EssentialSheet.CALL_STREAM,
         EssentialSheet.MEDIA_LEVEL, EssentialSheet.NAVIGATION_LEVEL, EssentialSheet.CALL_LEVEL -> Unit
+        EssentialSheet.DUKE_GARAGE -> if (ui.carBrand == CarBrand.KTM) com.carlink.app.duke.garage.GarageSheet(onDismiss) else Unit
         EssentialSheet.CAR_BRAND -> SettingsSheet(onDismiss) {
             SheetTitle(stringResource(R.string.carlink_settings_car_brand), stringResource(R.string.carlink_settings_car_brand_sheet_body),
                 nextConnection = true)
