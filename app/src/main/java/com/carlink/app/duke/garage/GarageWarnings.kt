@@ -25,6 +25,14 @@ private const val DUKE_MANUAL = "https://www.ktmshop.se/bike-manuals/22_3214572_
 private const val KTM_MANUALS = "https://www.ktm.com/en-int/service/manuals.html"
 
 @Composable
+internal fun ManualSection(label: Int, pdfPage: Int) {
+    val context = LocalContext.current
+    TextButton(onClick = {
+        context.openGarageIntent(Intent(Intent.ACTION_VIEW, Uri.parse("$DUKE_MANUAL#page=$pdfPage")))
+    }) { Text(stringResource(label)) }
+}
+
+@Composable
 internal fun WarningsForm(enabled: Boolean, save: SaveEntry) {
     val context = LocalContext.current
     var warning by rememberSaveable { mutableStateOf(DukeWarning.OIL) }

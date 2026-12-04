@@ -126,6 +126,7 @@ internal fun GarageSheet(onDismiss: () -> Unit) {
                     when (page) {
                         GaragePage.PRESSURE -> PressureForm(!busy, save)
                         GaragePage.CHAIN -> {
+                            ManualSection(R.string.carlink_duke_chain_reference, 62)
                             if (pending != null) Text(stringResource(R.string.carlink_duke_chain_due,
                                 stringResource(pending.kind.label), garageTime(pending.time)))
                             else Text(stringResource(R.string.carlink_duke_chain_clear))

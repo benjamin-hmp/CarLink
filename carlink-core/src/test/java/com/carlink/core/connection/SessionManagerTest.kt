@@ -1339,6 +1339,18 @@ class SessionManagerTest {
         assertTrue(env.autoConnectPaused)
     }
 
+    @Test fun aDelayedWifiRejoinConsumesAnotherRecoveryAttemptAfterProjection() {
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.IPHONE, "iPhone"); idle()
+        carPlay.emit(AdapterEvent.Connected); idle()
+        carPlay.emit(AdapterEvent.Ended(false)); idle()
+        advance(10_000)
+        carPlay.emit(AdapterEvent.Failed(FailureReason.PHONE_DID_NOT_JOIN)); idle()
+        advance(10_000)
+        assertEquals(3, starts.size)
+        assertEquals("AA:BB", carPlay.plan?.phoneAddress)
+    }
+
     @Test fun aLostPictureGetsFreshDeadlines() {
         val m = manager()
         m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()

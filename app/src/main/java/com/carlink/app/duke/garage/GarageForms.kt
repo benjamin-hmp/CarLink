@@ -63,6 +63,7 @@ internal fun PressureForm(enabled: Boolean, save: SaveEntry) {
         }
     }
     Text(stringResource(R.string.carlink_duke_pressure_hint))
+    ManualSection(R.string.carlink_duke_pressure_reference, 82)
     OutlinedButton(onClick = {
         sensor.launch(Intent().setClassName(context.packageName, "com.carlink.app.duke.DukeTpmsActivity"))
     }, enabled = enabled) { Text(stringResource(R.string.carlink_duke_tpms)) }

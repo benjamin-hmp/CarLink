@@ -86,7 +86,10 @@ internal object ElmReplies {
             }
             if (bytes.size % 2 != 0) return null
             for ((high, low) in bytes.chunked(2)) {
-                if (high == 0 && low == 0) continue
+                if (high == 0 && low == 0) {
+                    if (can) return null
+                    continue
+                }
                 codes.add("%c%X%X%02X".format(Locale.ROOT, "PCBU"[high ushr 6], high ushr 4 and 3, high and 15, low))
             }
         }

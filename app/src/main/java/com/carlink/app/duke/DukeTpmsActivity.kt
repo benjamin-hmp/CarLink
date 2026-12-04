@@ -32,7 +32,8 @@ class DukeTpmsActivity : Activity() {
     private lateinit var importReadings: Button
     private val expire = Runnable { stopScan(); message.text = "Đã hết lượt quét. Quét lại để lấy số đo mới."; redraw() }
     private val permissions get() = if (Build.VERSION.SDK_INT >= 31)
-        arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+        arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT,
+            Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
     else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,7 +62,7 @@ class DukeTpmsActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, results: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, results)
         if (requestCode == 1 && results.isNotEmpty() && results.all { it == PackageManager.PERMISSION_GRANTED }) startScan()
-        else message.text = "Cần quyền quét cảm biến Bluetooth."
+        else message.text = "Để quét cảm biến, cấp quyền vị trí chính xác và thiết bị ở gần."
     }
 
     @SuppressLint("MissingPermission")

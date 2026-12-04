@@ -1329,8 +1329,10 @@ class SessionManager(
      */
     private fun scheduleWirelessRecovery(a: Attempt, reason: FailureReason, detail: String?): Boolean {
         recordProjectionLoss()
+        val canRetry = reason in RECOVERABLE_WIRELESS_FAILURES ||
+            (a.plan.engine == Engine.CARPLAY && reason == FailureReason.PHONE_DID_NOT_JOIN)
         if (!recoveringWireless(a) ||
-            environment.autoConnectPaused || reason !in RECOVERABLE_WIRELESS_FAILURES ||
+            environment.autoConnectPaused || !canRetry ||
             wirelessRecoveryCount >= MAX_WIRELESS_RECOVERIES) return false
         val current = _state.value as? SessionState.Active ?: return false
         val delay = WIRELESS_RECOVERY_DELAY_MILLIS

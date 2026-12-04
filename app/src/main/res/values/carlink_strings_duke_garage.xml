@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="carlink_duke_pressure_reference">Đối chiếu áp suất lốp nguội · Sổ tay 3214572EN, mục 14.7</string>
+    <string name="carlink_duke_chain_reference">Xem cách kiểm tra sên · Sổ tay 3214572EN, mục 12.12</string>
     <string name="carlink_duke_garage">Sổ xe KTM 390 Duke 2022</string>
     <string name="carlink_duke_back_garage">‹ Sổ xe</string>
     <string name="carlink_duke_pressure">Áp suất lốp nguội</string>
