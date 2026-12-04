@@ -181,7 +181,7 @@ internal enum class EssentialSheet {
     /** Back up and restore. */
     BACKUP,
     /** Share battery's car model (BYD, #115). */
-    EV_MODEL,
+    EV_MODEL, DUKE_GARAGE,
 }
 
 internal object SheetKey {

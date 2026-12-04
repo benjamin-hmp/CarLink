@@ -8,7 +8,7 @@ import java.io.File
 
 /**
  * CarLink's own FileProvider (authority `<applicationId>.carlink.files`), so shared reports
- * don't depend on either engine's provider. It serves only `cache/shared/`.
+ * and owner-selected garage photos can be opened independently of either engine's provider.
  */
 class CarLinkFileProvider : FileProvider() {
     companion object {
