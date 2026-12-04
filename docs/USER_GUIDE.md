@@ -120,6 +120,21 @@ public API (with CarLink's version in the user agent).
 
 Screenshots of every screen and state: [screenshots/README.md](screenshots/README.md).
 
+## Compare CarPlay touch response
+
+Open **Settings › Display › Resolution, frame rate and video › CarPlay**. Choose a resolution
+(percentage of screen size) and a requested frame rate. **Low touch latency** enables direct
+video output and disables Smooth video. Turning it off returns to standard output. Reconnect
+CarPlay before testing each change. The iPhone and decoder determine the delivered frame rate.
+
+While parked, use a second camera to film the finger and screen together at a constant capture
+rate. Repeat the same action on the same CarPlay screen for each configuration. In **Compare
+touch response**, enter the recording's capture fps, the first frame showing finger contact,
+and the first frame showing the display change caused by that tap. Save only under the settings
+used for the recording. The result covers finger contact through visible response. The camera
+frame interval shows the time resolution. The comparison reports the median and trial count
+for each configuration across the last 100 locally saved trials.
+
 ## Car brand
 
 First-time setup and **Settings › Car › Car brand** ask which car the screen is in: makes
@@ -193,6 +208,33 @@ Galaxy S25 Ultra, from plug-in or Connect to the first picture, 2026-10-09:
 Other head units, tablets and phones are expected to be in the same range but have not been
 measured. Each engine writes always-on timing lines (`WIRED_TIMING`, `WIRELESS_TIMING`) to its
 log, so any device can be measured; see [BUILDING.md › Testing on a device](BUILDING.md#testing-on-a-device).
+
+## Duke 390 (2022)
+
+Select KTM as the vehicle brand, then open the Duke garage under Settings › Car.
+Cold tyre readings, chain-care events after rain or a wash, parts receipts, and
+dashboard warning notes are stored on this Android device. The warning guide
+links to the 2022 owner's manual. Check the manual for your market when entering
+the cold tyre pressures for your motorcycle.
+
+The tyre form can import two live readings from compatible TP630-format BLE
+sensors. Scan in the foreground and assign the printed sensor IDs to the front
+and rear wheels. Confirm that the tyres are cold before saving. Other sensors
+can be recorded manually. The [TP630 packet description](https://github.com/ra6070/BLE-TPMS#the-tpms-ble-manufacturer-data-format)
+documents the supported advertisement.
+
+For engine diagnostics, park the bike, turn the ignition on, and select a paired
+Bluetooth Classic ELM327 adapter with a cable compatible with your diagnostic
+socket. The app requests coolant temperature and stored diagnostic codes.
+Available readings depend on the ECU and adapter. An unavailable response is
+shown separately from a valid empty fault list. The app closes the connection
+when you cancel or leave the reader.
+
+Wireless CarPlay learns the Wi-Fi Direct band after a first picture when
+Android reports the group frequency (Android 10 or later). A manual channel
+selection takes priority. After an unexpected loss of an established wireless
+session, CarLink can retry the same phone up to four times, waiting ten seconds
+between attempts. A manual disconnect or switch cancels recovery.
 
 ## Known limits
 

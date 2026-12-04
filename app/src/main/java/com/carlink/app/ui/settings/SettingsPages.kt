@@ -275,6 +275,10 @@ private fun LazyListScope.carPage(ui: SettingsUi, actions: SettingsActions, open
                 { openSheet(SheetKey.of(EssentialSheet.CAR_BRAND)) },
                 description = stringResource(R.string.carlink_settings_car_brand_detail) + "\n" + detectedCarLabel(ui.detectedBrand))
             GroupDivider()
+            if (ui.carBrand == com.carlink.core.settings.CarBrand.KTM) {
+                LinkRow(stringResource(R.string.carlink_duke_garage), { openSheet(SheetKey.of(EssentialSheet.DUKE_GARAGE)) })
+                GroupDivider()
+            }
             val learned = u.wheelKeys.size
             ChoiceRow(stringResource(R.string.carlink_wheel_keys),
                 if (learned == 0) stringResource(R.string.carlink_settings_not_set)
@@ -456,6 +460,9 @@ internal fun LazyListScope.advancedPage(category: SettingsCategory, engine: Engi
         }
     }
     if (engine == null) return
+    if (page == SettingsCategory.DISPLAY && engine == Engine.CARPLAY) item("carplay-touch-response") {
+        CarPlayResponseSettings(ui.advancedValues, actions)
+    }
     val rows = engineRows(page, Tier.ADVANCED).firstOrNull { it.first == engine }?.second.orEmpty()
     item("advanced-$engine") {
         val all = buildList<@Composable () -> Unit> {

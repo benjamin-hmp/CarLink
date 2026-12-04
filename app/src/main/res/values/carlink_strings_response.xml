@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carlink_response_title">Touch response</string>
+    <string name="carlink_response_low">Low touch latency</string>
+    <string name="carlink_response_low_detail">Show decoded frames directly and turn off Smooth video. Reconnect CarPlay after changing this setting.</string>
+    <string name="carlink_response_compare">Compare touch response</string>
+    <string name="carlink_response_compare_detail">Measure a recorded tap and compare it across resolution, requested frame rate and video output settings.</string>
+    <string name="carlink_response_standard">Standard</string>
+    <string name="carlink_response_direct">Direct</string>
+    <string name="carlink_response_paced">Smooth</string>
+    <string name="carlink_response_profile">%1$d fps · %2$d%% · %3$s</string>
+    <string name="carlink_response_instructions">While parked, reconnect CarPlay and use another camera to film your finger and the display together at a fixed capture rate. Step through the original frames. Find first physical contact, then the first visible response to that tap. Repeat the same action after each settings change.</string>
+    <string name="carlink_response_recorded_profile">Save a trial here only if the recording used these requested settings: %1$s.</string>
+    <string name="carlink_response_capture_rate">Camera capture fps (before slow-motion playback)</string>
+    <string name="carlink_response_contact">First contact frame</string>
+    <string name="carlink_response_change">First visible response frame</string>
+    <string name="carlink_response_trial">Contact to visible response ≈ %1$.1f ms · camera frame interval %2$.1f ms</string>
+    <string name="carlink_response_history">Median contact to visible response · last 100 trials</string>
+    <string name="carlink_response_median">%1$s · %2$.1f ms (n = %3$d)</string>
+    <string name="carlink_response_save">Save trial</string>
+</resources>

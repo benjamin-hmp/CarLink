@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What CarLinkFileProvider may serve: only reports CarLink writes for sharing. -->
+<!-- Reports and individual garage photos are shared only with explicit URI grants. -->
 <paths>
     <cache-path name="shared" path="shared/" />
+    <files-path name="duke-photos" path="duke-photos/" />
 </paths>
