@@ -52,11 +52,12 @@ class CarPlayAdapter internal constructor(
     private val externalBluetooth: () -> Boolean = { false },
     /** Sees each failure's detail (WifiDirectSupport.noteFailure). */
     private val onFailure: (String?) -> Unit = {},
+    private val bandMemory: CarPlayBandMemory? = null,
 ) : EngineAdapter {
 
     constructor(context: Context) : this(DiPlayEngineHooks(context.applicationContext), {
         com.carlink.core.detect.ExternalBluetoothProbe.current(context.applicationContext).classification.hasSignals
-    }, { WifiDirectSupport.noteFailure(context.applicationContext, it) })
+    }, { WifiDirectSupport.noteFailure(context.applicationContext, it) }, CarPlayBandMemory(context.applicationContext))
 
     override val engine: Engine = Engine.CARPLAY
 
@@ -76,8 +77,15 @@ class CarPlayAdapter internal constructor(
     /** Wireless CarPlay on Wi-Fi Direct only: stuck starts and a departed iPhone ([CarPlayLinkWatch]). */
     private val linkWatch = CarPlayLinkWatch()
     private var watching = false
+    private var pictureShown = false
+    private var tryingBandHint = false
     private val clientsListener: (Int, Int) -> Unit = { clients, leased ->
-        main.post { if (watching) linkWatch.onClients(clients, leased, SystemClock.uptimeMillis()) }
+        main.post {
+            if (watching) {
+                linkWatch.onClients(clients, leased, SystemClock.uptimeMillis())
+                if (pictureShown) confirmBand()
+            }
+        }
     }
     /** Read and cleared by DiPlay's iAP2 thread (WirelessStartupTimeline.startSessionAgain). */
     private val startAgainWanted = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -120,6 +128,7 @@ class CarPlayAdapter internal constructor(
         }
         hooks.setWirelessEnabled(plan.transport == Transport.WIRELESS)
         if (plan.transport == Transport.WIRELESS) hooks.holdWifi(true)
+        tryingBandHint = bandMemory?.begin(plan.phoneAddress.takeIf { plan.path == WirelessPath.WIFI_DIRECT }) == true
         if (plan.transport == Transport.WIRELESS && plan.path == WirelessPath.WIFI_DIRECT) {
             linkWatch.reset()
             // The watch's own 9 s ended joins the manager's switch window had promised 25 s (2026-12-02 #s22).
@@ -205,8 +214,13 @@ class CarPlayAdapter internal constructor(
         if (listener == null) return
         Log.i(TAG, "host state $state")
         when (state) {
-            is HostState.Retrying -> linkWatch.reset() // DiPlay brings the link up again
-            HostState.FirstFrame -> { linkWatch.onConnected(); hooks.setStartSessionAgain(null) }
+            is HostState.Retrying -> { linkWatch.reset(); pictureShown = false }
+            HostState.FirstFrame -> {
+                linkWatch.onConnected()
+                hooks.setStartSessionAgain(null)
+                pictureShown = true
+                if (watching) confirmBand()
+            }
             else -> Unit
         }
         deliver(tracker.onHostState(state))
@@ -223,10 +237,10 @@ class CarPlayAdapter internal constructor(
                 "the iPhone joined the car's Wi-Fi but did not open CarPlay"))
             CarPlayLinkWatch.Verdict.NOT_JOINED -> tracker.fail(FailureReason.PHONE_DID_NOT_JOIN,
                 "the iPhone did not join the car's Wi-Fi (its Wi-Fi may be off, or the join was refused)")
-            // Still on Bluetooth: one fresh attempt (a long roam or a Control Center Wi-Fi toggle,
-            // which iOS still lets CarPlay rejoin through); gone from both: it left.
+            // An established link gets the manager's bounded recovery even when the iPhone
+            // stays on Bluetooth during a roam or a Control Center Wi-Fi toggle.
             CarPlayLinkWatch.Verdict.PHONE_LEFT -> if (plan?.phoneAddress?.let(hooks::phoneLinked) == true) {
-                listOf(AdapterEvent.Stalled(FailureReason.LINK_TOO_WEAK, "the iPhone left the car's Wi-Fi"))
+                tracker.fail(FailureReason.LINK_TOO_WEAK, "the iPhone left the car's Wi-Fi")
             } else tracker.phoneLeft()
         })
     }
@@ -235,7 +249,13 @@ class CarPlayAdapter internal constructor(
         for (event in events) {
             Log.i(TAG, "event $event")
             if (event is AdapterEvent.Failed) onFailure(event.detail)
-            listener?.invoke(event)
+            // A learned band can become unusable after a move. Give ordinary Auto a turn on
+            // this same path before a failed group creation or join sends the driver elsewhere.
+            if (tryingBandHint && event is AdapterEvent.Failed &&
+                (event.reason.pathRelated || event.reason == FailureReason.PHONE_DID_NOT_JOIN)) {
+                listener?.invoke(AdapterEvent.Stalled(event.reason,
+                    "the remembered Wi-Fi Direct band did not connect; trying automatic selection"))
+            } else listener?.invoke(event)
         }
         if (tracker?.finished == true) {
             // Terminal: keep the tracker for lastFailure, stop listening.
@@ -244,7 +264,15 @@ class CarPlayAdapter internal constructor(
         }
     }
 
+    private fun confirmBand() {
+        tryingBandHint = false
+        plan?.phoneAddress?.let { bandMemory?.confirm(it, hooks.groupFrequencyMHz) }
+    }
+
     private fun detach() {
+        pictureShown = false
+        tryingBandHint = false
+        bandMemory?.restoreDriverChannel()
         if (watching) {
             watching = false
             main.removeCallbacks(linkPoll)
@@ -349,6 +377,9 @@ interface CarPlayEngineHooks {
     /** The Wi-Fi Direct group's (clients, clients with a DHCP lease) on every change (any thread); null stops. */
     fun watchClients(listener: ((Int, Int) -> Unit)?) {}
 
+    /** Actual frequency of our group while it has a peer, where Android reports it. */
+    val groupFrequencyMHz: Int? get() = null
+
     /** The phone's Bluetooth (ACL) link to this device is up. */
     fun phoneLinked(address: String): Boolean = false
 
@@ -411,17 +442,23 @@ internal class DiPlayEngineHooks(private val app: Context) : CarPlayEngineHooks 
     }
 
     private var clientsReceiver: BroadcastReceiver? = null
+    override var groupFrequencyMHz: Int? = null
+        private set
 
     override fun watchClients(listener: ((Int, Int) -> Unit)?) {
+        groupFrequencyMHz = null
         clientsReceiver?.let { runCatching { app.unregisterReceiver(it) } }
         clientsReceiver = null
         if (listener == null) return
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
+                if (this !== clientsReceiver) return
+                groupFrequencyMHz = null
                 @Suppress("DEPRECATION")
                 val group = runCatching { intent.getParcelableExtra<WifiP2pGroup>(WifiP2pManager.EXTRA_WIFI_P2P_GROUP) }
                     .getOrNull()?.takeIf { it.isGroupOwner } ?: return
                 val clients = group.clientList
+                groupFrequencyMHz = if (Build.VERSION.SDK_INT >= 29 && clients.isNotEmpty()) group.frequency else null
                 // The lease shows in the client list from Android 15 (TETHER_INTERFACE_CLIENTS_CHANGED).
                 val leased = if (Build.VERSION.SDK_INT >= 35) clients.count { it.ipAddress != null } else 0
                 listener(clients.size, leased)

@@ -1305,14 +1305,38 @@ class SessionManagerTest {
         assertEquals("a Wi-Fi stage retry gets a fresh group", "ANDROID_AUTO stop", firstStopAfterStall(ProgressStage.JOINING_WIFI))
     }
 
-    @Test fun aWirelessPhoneThatLeftReturnsHome() {
+    @Test fun aWirelessIphoneThatLeftReturnsHomeAndRetriesOnlyThatPhone() {
         val m = manager()
         m.connect("AA:BB", PhoneKind.IPHONE, "iPhone"); idle()
         carPlay.emit(AdapterEvent.Connected); idle()
+        repeat(4) {
+            carPlay.emit(AdapterEvent.Ended(byUser = false)); idle()
+            m.onBluetoothPhone("CC:DD", PhoneKind.IPHONE, "Other iPhone"); idle()
+            advance(10_000)
+            assertEquals(it + 2, starts.size)
+            assertEquals("AA:BB", carPlay.plan?.phoneAddress)
+        }
         carPlay.emit(AdapterEvent.Ended(byUser = false)); idle()
-        assertEquals(SessionState.Idle, m.state.value)
+        advance(10_000)
+        assertTrue(m.state.value is SessionState.Failed)
+        assertEquals(5, starts.size)
         assertTrue("home" in log)
-        assertEquals(false, env.autoConnectPaused) // it may come back by itself
+    }
+
+    @Test fun switchingPhonesOrExitingCarPlayCancelsRecovery() {
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.IPHONE, "First iPhone"); idle()
+        carPlay.emit(AdapterEvent.Connected); idle()
+        carPlay.emit(AdapterEvent.Ended(false)); idle()
+        m.connect("CC:DD", PhoneKind.IPHONE, "Second iPhone"); idle()
+        advance(10_000)
+        assertEquals(listOf("AA:BB", "CC:DD"), applied.map { it.phoneAddress })
+        carPlay.emit(AdapterEvent.Connected); idle()
+        carPlay.emit(AdapterEvent.Ended(true)); idle()
+        advance(10_000)
+        assertEquals(SessionState.Idle, m.state.value)
+        assertEquals(2, starts.size)
+        assertTrue(env.autoConnectPaused)
     }
 
     @Test fun aLostPictureGetsFreshDeadlines() {

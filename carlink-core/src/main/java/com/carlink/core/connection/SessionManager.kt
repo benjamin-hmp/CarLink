@@ -289,7 +289,7 @@ class SessionManager(
     private var everConnected = false
     /** [AdapterEvent.Stalled] restarts used by the current request ([MAX_QUICK_RETRIES]). */
     private var quickRetries = 0
-    /** Automatic restarts of a wireless Android Auto link that had worked ([MAX_WIRELESS_RECOVERIES]). */
+    /** Automatic restarts of a wireless link that had worked ([MAX_WIRELESS_RECOVERIES]). */
     private var wirelessRecoveryCount = 0
     /** The wireless path the last session ran on, its phone and when it ended ([SwitchJoinPolicy]). In memory only: a switch is minutes apart. */
     private var lastPath: WirelessPath? = null
@@ -1067,6 +1067,12 @@ class SessionManager(
                 if (!event.byUser && (request.transport == Transport.WIRELESS || !environment.usbPhonePresent(plan.engine))) {
                     environment.returnHome()
                 }
+                // DiPlay reports a lost control link or a vanished Wi-Fi Direct peer as an end,
+                // even after a working picture. Retry the original iPhone with the same budget as a failure.
+                if (!event.byUser && plan.engine == Engine.CARPLAY && recoveringWireless(a) && !environment.autoConnectPaused) {
+                    failSession(a, FailureReason.LINK_TOO_WEAK, "the iPhone left the wireless connection")
+                    return
+                }
                 if (event.byUser) environment.autoConnectPaused = true
                 // Stopping re-enumerates a phone still on USB; that attach is not a new plug-in, by
                 // the driver's stop or the engine's own end alike (else: restart loop).
@@ -1341,7 +1347,7 @@ class SessionManager(
             a.plan.path == WirelessPath.WIFI_DIRECT && reason != FailureReason.WIFI_SETUP_FAILED)
         val phase = SessionState.Phase.Retrying(wirelessRecoveryCount, reason,
             ProgressStage.WAITING_FOR_PHONE, detail ?: reason.retryText(a.plan.engine))
-        _state.value = current.copy(phase = phase, notice = null)
+        _state.value = current.copy(phase = phase, notice = null, connectedAt = null, stageMillis = emptyMap())
         note("wireless recovery in ${delay / 1000}s after $reason (${detail.orEmpty()})")
         val resume = Runnable {
             wirelessRecovery = null
@@ -1362,7 +1368,8 @@ class SessionManager(
     }
 
     private fun recoveringWireless(a: Attempt): Boolean = everConnected &&
-        a.request.transport == Transport.WIRELESS && !a.request.selfMode
+        a.request.transport == Transport.WIRELESS && !a.request.selfMode &&
+        (a.request.engine != Engine.CARPLAY || !a.request.phoneAddress.isNullOrBlank())
 
     private fun endAttempt() {
         attempt = null

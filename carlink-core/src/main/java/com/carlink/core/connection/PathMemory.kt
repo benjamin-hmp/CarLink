@@ -7,7 +7,8 @@ import com.carlink.core.settings.WirelessPath
 
 /** The wireless path that last connected, per phone and engine; tried first next time. */
 class PathMemory(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("carlink_path_memory", Context.MODE_PRIVATE)
+    private val app = context.applicationContext
+    private val prefs = app.getSharedPreferences("carlink_path_memory", Context.MODE_PRIVATE)
 
     fun lastWorking(engine: Engine, phoneAddress: String): WirelessPath? =
         prefs.getString(key(engine, phoneAddress), null)?.let { runCatching { WirelessPath.valueOf(it) }.getOrNull() }
@@ -18,6 +19,7 @@ class PathMemory(context: Context) {
 
     fun forget(phoneAddress: String) {
         prefs.edit().apply { Engine.entries.forEach { remove(key(it, phoneAddress)) } }.apply()
+        CarPlayBandMemory(app).forget(phoneAddress)
     }
 
     private fun key(engine: Engine, address: String) = "${engine.name}:${KnownPhones.normalize(address)}"

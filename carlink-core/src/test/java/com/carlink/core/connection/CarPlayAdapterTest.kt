@@ -7,6 +7,7 @@ import android.os.Looper
 import com.carlink.core.core.Engine
 import com.carlink.core.core.Transport
 import com.carlink.core.settings.WirelessPath
+import com.shilapi.xcertplay.AirPlayPersistence
 import com.shilapi.xcertplay.CarPlayHostIntegration.HostState
 import com.shilapi.xcertplay.network.WirelessStartupFailure
 import com.shilapi.xcertplay.orchestration.CarPlayStatus
@@ -60,6 +61,7 @@ class CarPlayAdapterTest {
         fun host(state: HostState) = hostListeners.toList().forEach { it(state) }
         val listening get() = statusListeners.size + hostListeners.size
         var clients: ((Int, Int) -> Unit)? = null
+        override var groupFrequencyMHz: Int? = null
         override fun watchClients(listener: ((Int, Int) -> Unit)?) { clients = listener }
         var linked = false
         override fun phoneLinked(address: String) = linked
@@ -191,6 +193,62 @@ class CarPlayAdapterTest {
     private val directPlan = wirelessPlan.copy(path = WirelessPath.WIFI_DIRECT)
     private fun advance(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(ms))
 
+    @Test fun onlyAnActualGroupThatShowedAPictureTeachesTheNextDirectAttempt() {
+        val app: Application = org.robolectric.RuntimeEnvironment.getApplication()
+        val memory = CarPlayBandMemory(app)
+        val subject = CarPlayAdapter(hooks, bandMemory = memory)
+        val phone = directPlan.phoneAddress!!
+        subject.start(directPlan) { events += it }; idle()
+        hooks.groupFrequencyMHz = 5745
+        hooks.clients!!(1, 1); idle()
+        assertFalse(CarPlayBandMemory(app).begin(phone))
+        hooks.host(HostState.FirstFrame); idle()
+        subject.stop {}; hooks.finishTeardown(); idle()
+
+        assertFalse(memory.begin("different phone"))
+        assertTrue(memory.begin(phone.lowercase()))
+        assertEquals(-5, AirPlayPersistence.loadWifiP2pPreferredChannel(app))
+        assertEquals("Settings stays on Automatic", 0, CarPlayBandMemory(app).driverChannel())
+        memory.restoreDriverChannel()
+        assertFalse("an unconfirmed band gets ordinary Auto on retry", memory.begin(phone))
+        assertEquals(0, AirPlayPersistence.loadWifiP2pPreferredChannel(app))
+        PathMemory(app).forget(phone)
+        assertFalse(CarPlayBandMemory(app).begin(phone))
+    }
+
+    @Test fun manualChannelSurvivesAnUpgradeAndWinsOverPerPhoneMemory() {
+        val app: Application = org.robolectric.RuntimeEnvironment.getApplication()
+        AirPlayPersistence.saveWifiP2pPreferredChannel(app, 36)
+        val memory = CarPlayBandMemory(app)
+        val phone = directPlan.phoneAddress!!
+        memory.confirm(phone, 2412)
+        assertFalse(memory.begin(phone))
+        assertEquals(36, memory.driverChannel())
+        assertEquals(36, AirPlayPersistence.loadWifiP2pPreferredChannel(app))
+        memory.setDriverChannel(0)
+        assertTrue(memory.begin(phone))
+        assertEquals(-2, AirPlayPersistence.loadWifiP2pPreferredChannel(app))
+        // Returning on Same Wi-Fi or without a known address cannot inherit the previous hint.
+        assertFalse(CarPlayBandMemory(app).begin(null))
+        assertEquals(0, AirPlayPersistence.loadWifiP2pPreferredChannel(app))
+    }
+
+    @Test fun aFailedJoinOnALearnedBandRequestsAnUnrestrictedRetry() {
+        val app: Application = org.robolectric.RuntimeEnvironment.getApplication()
+        val memory = CarPlayBandMemory(app)
+        memory.confirm(directPlan.phoneAddress!!, 5180)
+        val subject = CarPlayAdapter(hooks, bandMemory = memory)
+        subject.start(directPlan) { events += it }; idle()
+        assertEquals(-5, AirPlayPersistence.loadWifiP2pPreferredChannel(app))
+        hooks.milestones!!(WirelessStartupTimeline.Phase.WIFI_CONFIG)
+        hooks.milestones!!(WirelessStartupTimeline.Phase.START_SESSION); idle()
+        advance(9_600)
+        assertEquals(FailureReason.PHONE_DID_NOT_JOIN, (events.last() as AdapterEvent.Stalled).reason)
+        subject.stop {}; hooks.finishTeardown(); idle()
+        subject.start(directPlan) { events += it }; idle()
+        assertEquals(0, AirPlayPersistence.loadWifiP2pPreferredChannel(app))
+    }
+
     @Test fun aJoinedIphoneWithoutStartSessionIsReportedStuckWithinFourSeconds() {
         adapter.start(directPlan) { events += it }; idle()
         assertTrue(hooks.wifiHeld)
@@ -219,13 +277,13 @@ class CarPlayAdapterTest {
         assertEquals(AdapterEvent.Ended(byUser = false), events.last())
     }
 
-    @Test fun anIphoneGoneFromWifiButStillOnBluetoothGetsOneFreshAttempt() {
+    @Test fun losingWifiWhileStillOnBluetoothReportsARecoverableLinkFailure() {
         hooks.linked = true
         adapter.start(directPlan) { events += it }; idle()
         hooks.clients!!(1, 1); hooks.host(HostState.FirstFrame); idle()
         hooks.clients!!(0, 0); idle()
         advance(2_600)
-        assertEquals(FailureReason.LINK_TOO_WEAK, (events.last() as AdapterEvent.Stalled).reason)
+        assertEquals(FailureReason.LINK_TOO_WEAK, (events.last() as AdapterEvent.Failed).reason)
     }
 
     @Test fun otherPathsAreNotWatched() {
