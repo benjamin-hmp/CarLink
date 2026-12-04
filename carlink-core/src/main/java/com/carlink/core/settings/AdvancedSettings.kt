@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Bundle
 import com.andrerinas.openheadunit.connection.QuickReconnectPolicy
 import com.carlink.core.core.Engine
+import com.carlink.core.connection.CarPlayBandMemory
 import com.carlink.core.engine.AndroidAutoSettings
 import com.shilapi.xcertplay.AirPlayPersistence
 import com.shilapi.xcertplay.CarPlayDock
@@ -190,10 +191,10 @@ object AdvancedSettings {
 
         // ---------- CarPlay: connection, car, lab ----------
         AdvancedSetting("cp_p2p_channel", Engine.CARPLAY, SettingsCategory.CONNECTION, Tier.ADVANCED,
-            "Wi-Fi Direct channel", "Pin CarPlay's Wi-Fi Direct link to a band or channel if it drops.",
+            "Wi-Fi Direct channel", "Automatic tries the band that last showed CarPlay on this iPhone. Choose a band or channel to pin it.",
             Applies.NEXT_CONNECTION, carPlayIntChoice(options(0 to "Automatic", -5 to "Automatic, 5 GHz", -2 to "Automatic, 2.4 GHz",
                 36 to "Channel 36", 149 to "Channel 149", 1 to "Channel 1", 6 to "Channel 6", 11 to "Channel 11"),
-                AirPlayPersistence::loadWifiP2pPreferredChannel, AirPlayPersistence::saveWifiP2pPreferredChannel)),
+                { CarPlayBandMemory(it).driverChannel() }, { context, channel -> CarPlayBandMemory(context).setDriverChannel(channel) })),
         // Upstream DiPlay #514 / CarLink #11: a weak USB port drops the iPhone ("could not queue USBMUX read").
         AdvancedSetting("cp_usb_charging", Engine.CARPLAY, SettingsCategory.CONNECTION, Tier.ADVANCED,
             "iPhone charging over USB", "Offer the iPhone less charging current if wired CarPlay drops after a few seconds.",
