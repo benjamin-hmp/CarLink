@@ -120,6 +120,21 @@ public API (with CarLink's version in the user agent).
 
 Screenshots of every screen and state: [screenshots/README.md](screenshots/README.md).
 
+## Compare CarPlay touch response
+
+Open **Settings › Display › Resolution, frame rate and video › CarPlay**. Choose a resolution
+(percentage of screen size) and a requested frame rate. **Low touch latency** enables direct
+video output and disables Smooth video. Turning it off returns to standard output. Reconnect
+CarPlay before testing each change. The iPhone and decoder determine the delivered frame rate.
+
+While parked, use a second camera to film the finger and screen together at a constant capture
+rate. Repeat the same action on the same CarPlay screen for each configuration. In **Compare
+touch response**, enter the recording's capture fps, the first frame showing finger contact,
+and the first frame showing the display change caused by that tap. Save only under the settings
+used for the recording. The result covers finger contact through visible response. The camera
+frame interval shows the time resolution. The comparison reports the median and trial count
+for each configuration across the last 100 locally saved trials.
+
 ## Car brand
 
 First-time setup and **Settings › Car › Car brand** ask which car the screen is in: makes
