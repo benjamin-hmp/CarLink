@@ -278,7 +278,7 @@
     <string name="carlink_settings_floating_switcher_permission_detail">Android needs this before CarLink can show the button</string>
     <!-- Settings › Car › Car brand (core settings/CarBrand), also the setup's car step. Brand names come from CarBrand.displayName. -->
     <string name="carlink_settings_car_brand">Car brand</string>
-    <string name="carlink_settings_car_brand_detail">BYD adds its DiLink extras; other brands only label this car</string>
+    <string name="carlink_settings_car_brand_detail">Choose KTM for the Duke 390 garage or BYD for DiLink extras</string>
     <string name="carlink_settings_car_brand_sheet_body">Pick the make of this car. CarPlay and Android Auto work the same in every car.</string>
     <!-- What the detection found: a generic screen, or a BYD DiLink unit. -->
     <string name="carlink_settings_car_generic">Generic</string>
@@ -293,7 +293,7 @@
     <string name="carlink_settings_car_byd_extras">DiLink extras</string>
     <string name="carlink_settings_car_byd_not_dilink">This screen is not a BYD DiLink unit, so the BYD extras cannot work here. Choose your car\'s make, or Other.</string>
     <string name="carlink_settings_car_explain_byd">BYD adds the DiLink extras: directions on the HUD and the instrument cluster, and BYD steering-wheel keys.</string>
-    <string name="carlink_settings_car_explain_other">CarPlay and Android Auto work the same as in any car. The brand only labels this car in CarLink.</string>
+    <string name="carlink_settings_car_explain_other">CarPlay and Android Auto work with every listed brand. KTM also opens the Duke 390 garage.</string>
     <!-- Settings › Car › Steering-wheel buttons (core settings/WheelKeys). -->
     <string name="carlink_wheel_keys">Steering-wheel buttons</string>
     <string name="carlink_wheel_keys_detail">Teach CarLink your wheel\'s buttons for voice, calls and music in CarPlay and Android Auto</string>
