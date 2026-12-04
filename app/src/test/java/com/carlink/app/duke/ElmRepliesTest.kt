@@ -12,6 +12,7 @@ class ElmRepliesTest {
 
     @Test fun onlyAValidResponseCanMeanNoFaults() {
         assertNull(ElmReplies.codes("NO DATA", true))
+        assertNull(ElmReplies.codes("43", false))
         assertNull(ElmReplies.codes("43 02 01 33", true))
         assertEquals(emptyList<String>(), ElmReplies.codes("43 00", true))
         assertEquals(listOf("P0133", "U0123"), ElmReplies.codes("43 01 33 C1 23 00 00", false))

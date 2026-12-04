@@ -17,7 +17,12 @@ internal class ElmDiagnostics(private val input: InputStream, private val output
         val temperature = ElmReplies.coolant(command("0105"))
         // DPN is valid after the first request has triggered automatic protocol detection.
         val protocol = command("ATDPN").trim().removePrefix("A")
-        val codes = ElmReplies.codes(command("03"), protocol in listOf("6", "7", "8", "9"))
+        val response = command("03")
+        val codes = when (protocol) {
+            "6", "7", "8", "9" -> ElmReplies.codes(response, can = true)
+            "1", "2", "3", "4", "5" -> ElmReplies.codes(response, can = false)
+            else -> null
+        }
         val coolant = temperature?.let { "$it °C" } ?: "ECU chưa trả dữ liệu"
         val faults = when {
             codes == null -> "ECU chưa trả danh sách hợp lệ"
@@ -75,7 +80,10 @@ internal object ElmReplies {
                 val count = reply.getOrNull(1) ?: return null
                 if (reply.size < 2 + count * 2) return null
                 reply.subList(2, 2 + count * 2)
-            } else reply.drop(1)
+            } else {
+                if (reply.size < 3) return null
+                reply.drop(1)
+            }
             if (bytes.size % 2 != 0) return null
             for ((high, low) in bytes.chunked(2)) {
                 if (high == 0 && low == 0) continue
