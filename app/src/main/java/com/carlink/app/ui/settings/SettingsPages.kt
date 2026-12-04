@@ -456,6 +456,9 @@ internal fun LazyListScope.advancedPage(category: SettingsCategory, engine: Engi
         }
     }
     if (engine == null) return
+    if (page == SettingsCategory.DISPLAY && engine == Engine.CARPLAY) item("carplay-touch-response") {
+        CarPlayResponseSettings(ui.advancedValues, actions)
+    }
     val rows = engineRows(page, Tier.ADVANCED).firstOrNull { it.first == engine }?.second.orEmpty()
     item("advanced-$engine") {
         val all = buildList<@Composable () -> Unit> {
